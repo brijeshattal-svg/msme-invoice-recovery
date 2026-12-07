@@ -529,6 +529,13 @@ export const PRIVACY = {
     "We never email, message or contact your client.",
     "Without an account, the tools pages (priorities, cash forecast, reports) keep their lists in this tab's memory only. The cash forecast is never saved, and the CSV report is built in your browser.",
   ],
+  chatTitle: "If you use the help chat",
+  chat: [
+    "Your question is sent to Pinecone, our search provider, to find the closest parts of FortyFive's help text, and then to Google's Gemini AI with those parts to write a short answer. Code checks the answer before you see it.",
+    "Signed out, the chat lives in this tab only and is gone when you close or refresh it. Signed in, your questions and the answers are saved to your account so you can see them next time; only you can read them, and you can delete them on your account page.",
+    "If you click thumbs up or down, that answer and its question are saved so we can improve the help text, without your name or email.",
+    "Please don't type invoice details, client names or anything confidential into the chat.",
+  ],
   logsTitle: "What is logged",
   logs: [
     "Our server logs whether each request worked, how long it took and which AI model answered. Never the file, the details, the client's reply or the email.",
@@ -751,6 +758,41 @@ export const ACCOUNT = {
   clearSavedConfirm: "This also deletes every invoice saved to your account. Continue?",
   memoryNoteSignedIn: "Your invoice list is saved to your account. Cash forecast inputs stay in this tab only.",
   memoryPillSignedIn: "Saved to your account",
+} as const;
+
+// Help chatbot (components/chat/ChatWidget.tsx, /api/chat). Answers come only from FortyFive's
+// help text (docs/knowledge, searched in Pinecone); it never works out figures.
+export const CHAT = {
+  launcher: "Ask FortyFive",
+  title: "Ask FortyFive",
+  subtitle: "Answers from FortyFive's help. Not legal advice.",
+  close: "Close help chat",
+  intro: "Hi! Ask me about the 45-day rule, late-payment interest or how FortyFive works. For your own invoice's figures, use Quick Check.",
+  privacyNote: "Please don't type invoice details, client names or anything confidential.",
+  suggestions: ["What is the 45-day rule?", "Does TDS count as paid?", "Does FortyFive send the email for me?", "What does FortyFive store?"],
+  inputLabel: "Your question",
+  placeholder: "Ask a question...",
+  send: "Send",
+  thinking: "Looking through FortyFive's help...",
+  sources: "From FortyFive help:",
+  fallbackNote: "The AI helper is busy, so here is the closest part of our help text.",
+  notInHelp: "I don't have that in FortyFive's help. You can ask the team through the contact form.",
+  contactLink: "Contact the team",
+  quickCheckLink: "Open Quick Check",
+  rateLimited: "That's a lot of questions in a short time. Please wait a few minutes and try again.",
+  failed: "Sorry, I couldn't answer just now. Please try again, or ask the team through the contact form.",
+  helpful: "Helpful",
+  notHelpful: "Not helpful",
+  thanks: "Thanks for the feedback.",
+  savedNote: "Signed in: this chat is saved to your account.",
+  tabNote: "This chat stays in this tab only.",
+  tooLong: (max: number) => `Please keep your question under ${max} characters.`,
+  // Account page
+  accountTitle: "Help chat history",
+  accountBody: "Your questions to the help chat and its answers are saved to your account while you're signed in.",
+  deleteChats: "Delete my chat history",
+  deleteChatsConfirm: "Yes, delete my chat history",
+  deletedChats: "Your chat history was deleted.",
 } as const;
 
 // Landing page contact form (lib/contact.ts, /api/contact).

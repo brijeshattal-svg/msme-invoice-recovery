@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ACCOUNT as C, PRIVACY } from "@/lib/copy";
+import { CHAT_CLEARED_EVENT, deleteChat } from "@/lib/chat/history";
+import { ACCOUNT as C, CHAT, PRIVACY } from "@/lib/copy";
+import { getSupabase } from "@/lib/supabase/client";
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
 import { inputClass } from "../ui/Field";
@@ -138,6 +140,8 @@ function SignedIn() {
         </div>
       </section>
 
+      <ChatHistory userId={user.id} />
+
       <section className={card} aria-labelledby="danger-h">
         <h2 id="danger-h" className="text-lg font-semibold">
           {C.dangerTitle}
@@ -167,6 +171,46 @@ function SignedIn() {
         </div>
       </section>
     </>
+  );
+}
+
+/** The help chat's saved history: what it is, and deleting it (lib/chat/history.ts). */
+function ChatHistory({ userId }: { userId: string }) {
+  const [state, setState] = useState<"idle" | "confirm" | "deleting" | "deleted" | "failed">("idle");
+  const run = async () => {
+    const sb = getSupabase();
+    setState("deleting");
+    const ok = sb ? await deleteChat(sb, userId) : false;
+    if (ok) window.dispatchEvent(new Event(CHAT_CLEARED_EVENT));
+    setState(ok ? "deleted" : "failed");
+  };
+  return (
+    <section className={card} aria-labelledby="chat-h">
+      <h2 id="chat-h" className="text-lg font-semibold">
+        {CHAT.accountTitle}
+      </h2>
+      <p className="mt-2 text-base">{CHAT.accountBody}</p>
+      <div className="mt-4 flex flex-wrap gap-3">
+        {state === "confirm" ? (
+          <div role="alert" className="flex flex-wrap gap-3">
+            <Button onClick={run} className="bg-danger hover:bg-danger">
+              {CHAT.deleteChatsConfirm}
+            </Button>
+            <Button variant="ghost" onClick={() => setState("idle")}>
+              {C.cancel}
+            </Button>
+          </div>
+        ) : (
+          <Button variant="secondary" loading={state === "deleting"} onClick={() => setState("confirm")}>
+            {CHAT.deleteChats}
+          </Button>
+        )}
+      </div>
+      <div aria-live="polite">
+        {state === "deleted" && <p className="mt-3 font-medium">{CHAT.deletedChats}</p>}
+        {state === "failed" && <p className="mt-3 font-medium text-danger">{C.deleteFailed}</p>}
+      </div>
+    </section>
   );
 }
 

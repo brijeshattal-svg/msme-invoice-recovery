@@ -70,6 +70,10 @@ export default function PrivacyPage() {
         <List items={P.account} />
       </Section>
 
+      <Section title={P.chatTitle}>
+        <List items={P.chat} />
+      </Section>
+
       <Section title={P.logsTitle}>
         <List items={P.logs} />
       </Section>

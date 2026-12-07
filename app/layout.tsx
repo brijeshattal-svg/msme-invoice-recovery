@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { ChatWidget } from "@/components/chat/ChatWidget";
 import { ToolkitProvider } from "@/components/toolkit/state";
+import { chatEnabled } from "@/lib/chat/retrieve";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -29,7 +31,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         {/* In-memory list shared by Quick Check and the side tools; nothing is stored (CLAUDE.md rule 3). */}
-        <ToolkitProvider>{children}</ToolkitProvider>
+        <ToolkitProvider>
+          {children}
+          {/* Help chat: shown only when the server has its Pinecone and Gemini keys. */}
+          <ChatWidget enabled={chatEnabled()} />
+        </ToolkitProvider>
       </body>
     </html>
   );

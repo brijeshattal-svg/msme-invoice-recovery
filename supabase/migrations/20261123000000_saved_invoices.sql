@@ -39,7 +39,7 @@ revoke all on public.invoices from anon;
 grant select, insert, update, delete on public.invoices to authenticated;
 
 create or replace function public.touch_updated_at() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = '' as $
 begin
   new.updated_at = now();
   return new;
