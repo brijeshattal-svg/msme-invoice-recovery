@@ -5,14 +5,16 @@ import { cleanPassage, type Passage } from "./passages";
 // field is embedded by Pinecone itself (llama-text-embed-v2), so questions are sent as text.
 // Server-only: PINECONE_API_KEY is a secret and is never sent to the browser.
 const INDEX = process.env.PINECONE_INDEX || "towering-palm";
-const NAMESPACE = process.env.PINECONE_NAMESPACE || "__default__";
-const TOP_K = 4;
+// One document per help question (scripts/index-knowledge.mjs). The owner's first upload, in
+// fixed-size chunks, stays in "__default__".
+const NAMESPACE = process.env.PINECONE_NAMESPACE || "help-v2";
+const TOP_K = 5;
 /**
- * Matches below this similarity are not about the question. Calibrated live on 7 Dec 2026:
- * help questions scored 0.25-0.51 on their best chunk, off-topic ones ("capital of France",
- * "pizza recipe") 0.05-0.08.
+ * Matches below this similarity are not about the question. Calibrated live on 8 Dec 2026 on the
+ * one-question-per-document namespace: help questions scored 0.15-0.60 on their best match,
+ * off-topic ones ("capital of France", "pizza recipe", "cricket") 0.05-0.09.
  */
-export const MIN_SCORE = Number(process.env.PINECONE_MIN_SCORE || 0.2);
+export const MIN_SCORE = Number(process.env.PINECONE_MIN_SCORE || 0.12);
 
 export const chatEnabled = (): boolean => Boolean(process.env.PINECONE_API_KEY && process.env.GEMINI_API_KEY);
 

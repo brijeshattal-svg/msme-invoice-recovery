@@ -22,10 +22,11 @@ import { POST } from "@/app/api/chat/route";
 import PrivacyPage from "@/app/privacy/page";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 import { ToolkitProvider } from "@/components/toolkit/state";
-import { CHAT_SYSTEM_PROMPT } from "@/lib/chat/answer";
+import { CHAT_SYSTEM_PROMPT, DEFAULT_CHAT_MODEL, getChatModels } from "@/lib/chat/answer";
 import {
   bestSection,
   checkAnswer,
+  directAnswer,
   cleanPassage,
   fallbackAnswer,
   inventedNumbers,
@@ -90,6 +91,19 @@ describe("chat passages and answer checks", () => {
     expect(fallbackAnswer([], "x")).toEqual({ answer: "", passageId: null });
   });
 
+  it("a single clear match is answered directly; close calls and mixed chunks go to the AI", () => {
+    const one = (id: string, score: number, heading: string) => ({ id, score, text: `## ${heading}\nAnswer for ${heading}.` });
+    expect(directAnswer([one("a", 0.56, "Do I need an account?"), one("b", 0.26, "What does FortyFive store?")])).toEqual({
+      answer: "Answer for Do I need an account?.",
+      heading: "Do I need an account?",
+      passageId: "a",
+    });
+    expect(directAnswer([one("a", 0.44, "Q1"), one("b", 0.2, "Q2")])).toBeNull();
+    expect(directAnswer([one("a", 0.5, "Q1"), one("b", 0.45, "Q2")])).toBeNull();
+    expect(directAnswer([{ ...TDS, score: 0.9 }])).toBeNull();
+    expect(directAnswer([])).toBeNull();
+  });
+
   it("sources list only the sections the answer draws on", () => {
     const answer = "As we understand it, TDS your client deducts and deposits counts as paid.";
     expect(sourceHeadings(answer, [TDS], ["founder-faq-4"])).toEqual(["Does TDS count as paid?"]);
@@ -116,8 +130,22 @@ describe("POST /api/chat", () => {
     search.retrieve.mockReset().mockResolvedValue([TDS, RULE]);
     search.enabled = true;
     chain.models = ["test-model"];
+    vi.stubEnv("GEMINI_CHAT_MODELS", "none");
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("the chat tries the fast light model first, then the app's usual chain", () => {
+    chain.models = ["main", "backup"];
+    vi.stubEnv("GEMINI_CHAT_MODELS", "");
+    expect(getChatModels()).toEqual([DEFAULT_CHAT_MODEL, "main", "backup"]);
+    vi.stubEnv("GEMINI_CHAT_MODELS", "fast-one, main");
+    expect(getChatModels()).toEqual(["fast-one", "main", "backup"]);
+    vi.stubEnv("GEMINI_CHAT_MODELS", "none");
+    expect(getChatModels()).toEqual(["main", "backup"]);
+  });
 
   it("answers from the passages, with the sections it used as sources", async () => {
     generateContent.mockResolvedValueOnce(
@@ -126,6 +154,16 @@ describe("POST /api/chat", () => {
     const { status, json } = await call({ question: "Does TDS count as paid?" });
     expect(status).toBe(200);
     expect(json).toMatchObject({ status: "answered", sources: ["Does TDS count as paid?"] });
+  });
+
+  it("a clear single match is answered from the help text without calling the AI", async () => {
+    search.retrieve.mockResolvedValueOnce([
+      { id: "faq-do-i-need-an-account", score: 0.56, text: "## Do I need an account?\nNo. Checking an invoice needs no login and keeps nothing." },
+      { ...RULE, score: 0.26 },
+    ]);
+    const { json } = await call({ question: "Do I need an account?" });
+    expect(generateContent).not.toHaveBeenCalled();
+    expect(json).toEqual({ answer: "No. Checking an invoice needs no login and keeps nothing.", status: "answered", sources: ["Do I need an account?"] });
   });
 
   it("sends the question as quoted data with the passages, under the untrusted-data system prompt", async () => {

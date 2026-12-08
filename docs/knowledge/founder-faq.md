@@ -85,3 +85,81 @@ No. FortyFive works out what may be owed and drafts a polite message; you decide
 
 ## How do I contact the FortyFive team?
 Use the contact form on the FortyFive home page (the "Contact" link at the top). You get an automatic confirmation email, and the team replies by email. Please don't include invoice details or anything confidential.
+
+## What can I ask this chatbot?
+Questions about the MSMED Act's 45-day rule, late-payment interest, how FortyFive works, the email tones, the side tools, accounts and privacy. It answers only from FortyFive's own help text, so it can't see your invoice and it never works out figures for you. For your own due date and interest, use Quick Check. For anything else, use the contact form on the home page.
+
+## When does the interest start?
+From the day after the last day your client could pay. Quick Check shows two lines: "Payment was due by" (the last day to pay) and "Interest runs from" (the next day). With no written agreement, the last day to pay is 15 days after the acceptance date.
+
+## Does the interest compound?
+Yes, as we understand Section 16 of the MSMED Act, 2006: interest is worked out with monthly rests. Each month's interest is added to the balance at the end of the month, so the next month's interest runs on the higher amount. The last, part month is shown but not added again. Quick Check shows this month by month.
+
+## Why does FortyFive use a 365-day year even in a leap year?
+The day-by-day method FortyFive follows divides the yearly rate by 365 on every day, including in leap years. It is applied the same way to every invoice, and you can see each month's working in Quick Check.
+
+## Is the RBI Bank Rate the same as the repo rate?
+No. They are different RBI rates. Section 16 of the MSMED Act, 2006 refers to the Bank Rate notified by the RBI, so FortyFive uses three times the Bank Rate in force on each day. If the rate changed while the invoice was late, Quick Check shows each rate and the days it applied.
+
+## What if our written agreement gives my client more than 45 days?
+The law caps agreed payment days at 45. If you enter a longer agreement, Quick Check uses 45 and tells you: "Your agreement says N days. The law caps this at 45, so we used 45."
+
+## What if my invoice isn't late yet?
+Quick Check says so: "Not late yet", with the last day your client can pay and how many days are left. No interest is shown and no chaser email is drafted, because nothing is owed yet. You can check again after the due date.
+
+## Can FortyFive work out interest on an older invoice?
+Only if the interest would start on or after 8 February 2023, which is where FortyFive's RBI rate history begins. For an older invoice, Quick Check explains that the interest isn't calculated, rather than guessing.
+
+## What if I'm not registered on Udyam?
+The late-payment rules are usually applied to suppliers registered on Udyam. Without registration, they may not apply. Quick Check still lets you continue and adds a note, so you know how much to rely on the result. If it matters for your case, check with a lawyer or a chartered accountant.
+
+## What if I'm a medium enterprise?
+The MSMED Act's late-payment interest covers micro and small enterprises only, so it may not apply to a medium enterprise. Your Udyam certificate shows your category.
+
+## What if my client is outside India?
+Section 15 is about buyers in India, so the rules may not apply to a client based outside India. Check where your client is based before relying on the result. For an invoice in another currency, enter the amount in rupees.
+
+## What is Udyam registration?
+Udyam is the Government of India's registration for micro, small and medium enterprises. Your Udyam certificate shows your category (micro, small or medium) and your registration date. Quick Check asks for that date because an invoice dated before your registration may not be covered.
+
+## What happens if the AI reads my invoice wrong?
+You check every field before anything is worked out. The client name, invoice number, date and amount are filled in for you to confirm or correct, and you can always type the details yourself instead of uploading. FortyFive's figures only use what you confirm.
+
+## Can I edit the email before I send it?
+Yes. You can change the tone and redraft, or edit the text directly. The sign-off has placeholders, [Your name] and [Your business], and FortyFive warns you before copying if they haven't been replaced. If you change any figures yourself, check them, because FortyFive only checks the draft it wrote.
+
+## Can I send the reminder on WhatsApp?
+Yes. On the send screen you can copy a short WhatsApp version of the message, as well as copy the email or open it in your own email app. FortyFive never sends anything itself.
+
+## What is the Last friendly reminder tone?
+A polite final reminder that includes a reply-by date, for a client who hasn't responded to earlier messages. Like every tone, it never threatens and never mentions lawyers, courts or any outside body.
+
+## What is the follow-up plan?
+After your email, FortyFive suggests dates for later reminders, so you know when to check in again. It only suggests dates; nothing is scheduled or sent automatically.
+
+## How does Client Payment Priorities decide who to chase first?
+It gives each client a score, shown to you: log10(1 + overdue ₹) × (1 + oldest days ÷ 30) × (1 + 0.5 × missed promises). Larger overdue amounts, older invoices and missed payment promises push a client up the list. Days late and interest come from the same code as Quick Check.
+
+## How does the Cash-flow Forecast work?
+You enter your current balance, the payments you expect to receive and your expenses. FortyFive shows your balance for each of the next 30 days, and a second line if the payments you tick as "may be late" arrive 15 days later. Expenses never move. It is expected, not guaranteed, and not financial advice. Cash inputs are never saved to an account.
+
+## What is the Ageing Report?
+A list of your unpaid invoices grouped by how late they are, which you can download as a CSV file for your accountant. The file is built in your browser; nothing is uploaded.
+
+## What is on the Dashboard?
+What's overdue at a glance: totals, the invoices that are late, and how they affect your cash, using the invoices in your list. Every figure comes from the same calculation code as Quick Check. You can load a fictional sample to see how it works.
+
+## Will my invoice list be kept if I close the tab?
+Only if you are signed in. Without an account, the tools keep your list in this browser tab's memory, and it is gone when you close or refresh it. With an optional account, your invoice list is saved so it's there next time, on any device.
+
+## How do I delete my data or my account?
+Sign in and open your account page. You can delete your saved invoices, delete your help-chat history, or delete your whole account and everything saved in it. Signing out also removes your list from the screen.
+
+## Is my invoice used to train AI?
+That depends on Google's terms for the Gemini plan FortyFive uses, and the privacy page says which plan this version uses. On Google's free tier, what is sent may be used to improve Google's products and read by human reviewers, so don't upload a real client's invoice there. On a paid plan, Google says it doesn't use prompts or responses to improve its products.
+
+## Why does FortyFive say interest "may be owed"?
+Because whether the law applies depends on facts FortyFive doesn't verify, such as your Udyam registration, the acceptance date and any agreement. FortyFive works out what may be owed from the details you enter; you decide what to send. It is not legal advice.
+
+## Does FortyFive work on a phone?
+Yes. It is designed for phones first: you can photograph or upload an invoice, check the details and copy the email or WhatsApp message from your phone.

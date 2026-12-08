@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { sanitizeReply } from "@/lib/blockers/validate";
 import { answerQuestion } from "@/lib/chat/answer";
-import { sourceHeadings } from "@/lib/chat/passages";
+import { directAnswer, sourceHeadings } from "@/lib/chat/passages";
 import { chatEnabled, retrievePassages } from "@/lib/chat/retrieve";
 import { ipFrom, rateLimit } from "@/lib/ratelimit";
 
@@ -56,6 +56,12 @@ export async function POST(req: Request) {
   }
   if (passages.length === 0) {
     return respond(started, 200, { answer: null, status: "not_in_help", sources: [] }, " hits=0");
+  }
+
+  // One clear match: show that reviewed help answer straight away, no AI call (fast, no quota).
+  const direct = directAnswer(passages);
+  if (direct) {
+    return respond(started, 200, { answer: direct.answer, status: "answered", sources: [direct.heading] }, ` hits=${passages.length} outcome=direct`);
   }
 
   const result = await answerQuestion(question, passages, history);

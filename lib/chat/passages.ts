@@ -84,6 +84,23 @@ export function bestSection(question: string, passages: Passage[]): Section | nu
   return best;
 }
 
+/** A match this close, and this far ahead of the next one, is the question itself (live 8 Dec 2026:
+ * direct questions scored 0.48-0.60 with the runner-up 0.12-0.25 behind; mixed ones stayed below). */
+export const DIRECT_MIN_SCORE = 0.45;
+export const DIRECT_MARGIN = 0.1;
+
+/**
+ * When one help answer clearly matches the question, it is shown as it is, without the AI: instant,
+ * reviewed text, and no Gemini quota spent. Null when the question needs the AI to combine passages.
+ */
+export function directAnswer(passages: Passage[]): { answer: string; heading: string; passageId: string } | null {
+  const [top, next] = passages;
+  if (!top || top.score < DIRECT_MIN_SCORE || (next && top.score - next.score < DIRECT_MARGIN)) return null;
+  const all = sections([top]);
+  if (all.length !== 1) return null; // a multi-question chunk is not one answer
+  return { answer: all[0].body, heading: all[0].heading, passageId: top.id };
+}
+
 /**
  * When the AI is unavailable or its answer fails the checks twice: the best-fitting help section
  * itself, word for word, so the chat never dead-ends and never shows unchecked text.

@@ -1,6 +1,6 @@
 import { ApiError, FinishReason } from "@google/genai";
 import { z } from "zod";
-import { getClient, getModels, isNetworkFailure, NON_LAST_TIMEOUT_MS, SWITCH_STATUSES } from "@/lib/ai/client";
+import { getClient, getModels, isNetworkFailure, SWITCH_STATUSES } from "@/lib/ai/client";
 import { checkAnswer, fallbackAnswer, type Passage } from "./passages";
 
 // The help chatbot's answer: Gemini writes it ONLY from the help passages retrieved from Pinecone;
@@ -50,8 +50,20 @@ class ChatError extends Error {
   }
 }
 
-const LAST_TIMEOUT_MS = 25_000;
-const BUDGET_MS = 30_000; // well under the route's maxDuration of 60 s: past this, the help text itself is faster
+// A help answer is short and built from a few passages, so speed matters more than model size.
+// Timed live on 8 Dec 2026: gemini-flash-lite-latest answered in 1-4 s while gemini-3.5-flash hung
+// past 30 s. So the chat tries the light model first, then the app's usual chain.
+export const DEFAULT_CHAT_MODEL = "gemini-flash-lite-latest";
+export function getChatModels(): string[] {
+  const raw = process.env.GEMINI_CHAT_MODELS?.trim();
+  // "none" = use the app's usual chain only.
+  const own = !raw ? [DEFAULT_CHAT_MODEL] : raw.toLowerCase() === "none" ? [] : raw.split(",").map((m) => m.trim()).filter(Boolean);
+  return [...new Set([...own, ...getModels()])];
+}
+
+const NON_LAST_TIMEOUT_MS = 9_000; // a model that hasn't answered by now is usually hung
+const LAST_TIMEOUT_MS = 12_000;
+const BUDGET_MS = 20_000; // past this, the help text itself is the faster answer
 
 async function callModel(model: string, prompt: string, timeoutMs: number): Promise<z.infer<typeof ChatModelAnswer>> {
   let res;
@@ -95,7 +107,7 @@ export async function answerQuestion(question: string, passages: Passage[], hist
   const fb = fallbackAnswer(passages, question);
   const fallback: ChatResult = { answer: fb.answer, status: "fallback", sources: fb.passageId ? [fb.passageId] : [], model: null };
   const prompt = buildChatPrompt(question, passages, history);
-  const models = getModels();
+  const models = getChatModels();
   const deadline = Date.now() + BUDGET_MS;
 
   for (const [i, model] of models.entries()) {
