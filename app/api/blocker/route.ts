@@ -1,3 +1,4 @@
+import { crossSite, readJson } from "@/lib/http";
 import { z } from "zod";
 import { classifyReply, ClassifyError } from "@/lib/ai/classify";
 import { MAX_REPLY_CHARS, sanitizeReply, validateClassification } from "@/lib/blockers/validate";
@@ -34,17 +35,11 @@ function respond(started: number, status: number, body: unknown, extra = ""): Re
 /** SPRINT_PLAN.md section 2.2: classify a client's reply; the answer is validated before it leaves. */
 export async function POST(req: Request) {
   const started = Date.now();
+  if (crossSite(req)) return respond(started, 403, { error: "forbidden" });
   if (!rateLimit(`blocker:${ipFrom(req)}`)) return respond(started, 429, { error: "rate_limited" });
-  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
-    return respond(started, 413, { error: "too_large" });
-  }
-
-  let json: unknown;
-  try {
-    json = await req.json();
-  } catch {
-    return respond(started, 400, { error: "invalid_input" });
-  }
+  const body = await readJson(req, MAX_BODY_BYTES);
+  if (!body.ok) return respond(started, body.status, { error: body.error });
+  const json = body.value;
   const parsed = BlockerRequest.safeParse(json);
   if (!parsed.success) return respond(started, 400, { error: "invalid_input" });
   const { reply, context } = parsed.data;

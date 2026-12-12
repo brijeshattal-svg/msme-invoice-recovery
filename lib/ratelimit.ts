@@ -21,3 +21,18 @@ export function rateLimit(ip: string, now: number = Date.now()): boolean {
   if (hits.size > 5000) for (const [k, v] of hits) if (v.every((t) => now - t >= WINDOW_MS)) hits.delete(k);
   return true;
 }
+
+const windows = new Map<string, number[]>();
+
+/** Like rateLimit, with its own limit and window (e.g. at most 2 per hour). Best-effort, per instance. */
+export function rateLimitWindow(key: string, max: number, windowMs: number, now: number = Date.now()): boolean {
+  const recent = (windows.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (recent.length >= max) {
+    windows.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  windows.set(key, recent);
+  if (windows.size > 5000) for (const [k, v] of windows) if (v.every((t) => now - t >= windowMs)) windows.delete(k);
+  return true;
+}

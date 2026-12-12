@@ -1,3 +1,4 @@
+import { crossSite, readJson } from "@/lib/http";
 import { z } from "zod";
 import { sanitizeReply } from "@/lib/blockers/validate";
 import { answerQuestion } from "@/lib/chat/answer";
@@ -34,16 +35,12 @@ function respond(started: number, status: number, body: unknown, extra = ""): Re
 /** Help chatbot: search the Pinecone help index, let Gemini answer from it, check the answer in code. */
 export async function POST(req: Request) {
   const started = Date.now();
+  if (crossSite(req)) return respond(started, 403, { error: "forbidden" });
   if (!chatEnabled()) return respond(started, 503, { error: "chat_off" });
   if (!rateLimit(`chat:${ipFrom(req)}`)) return respond(started, 429, { error: "rate_limited" });
-  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return respond(started, 413, { error: "too_large" });
-
-  let json: unknown;
-  try {
-    json = await req.json();
-  } catch {
-    return respond(started, 400, { error: "invalid_input" });
-  }
+  const body = await readJson(req, MAX_BODY_BYTES);
+  if (!body.ok) return respond(started, body.status, { error: body.error });
+  const json = body.value;
   const parsed = ChatRequest.safeParse(json);
   if (!parsed.success) return respond(started, 400, { error: "invalid_input" });
   const { question, history } = parsed.data;

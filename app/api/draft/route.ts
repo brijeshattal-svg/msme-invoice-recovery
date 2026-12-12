@@ -1,3 +1,4 @@
+import { crossSite, readJson } from "@/lib/http";
 import { z } from "zod";
 import { draftEmail } from "@/lib/ai/draft";
 import { cleanString } from "@/lib/ai/normalize";
@@ -59,19 +60,13 @@ function respond(started: number, status: number, body: unknown, extra = ""): Re
 
 export async function POST(req: Request) {
   const started = Date.now();
+  if (crossSite(req)) return respond(started, 403, { error: "forbidden" });
   if (!rateLimit(`draft:${ipFrom(req)}`)) return respond(started, 429, { error: "rate_limited" });
 
   // A real request is well under 2 KB; refuse oversized bodies before reading them.
-  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
-    return respond(started, 413, { error: "too_large" });
-  }
-
-  let json: unknown;
-  try {
-    json = await req.json();
-  } catch {
-    return respond(started, 400, { error: "invalid_input" });
-  }
+  const body = await readJson(req, MAX_BODY_BYTES);
+  if (!body.ok) return respond(started, body.status, { error: body.error });
+  const json = body.value;
   const parsed = DraftRequest.safeParse(json);
   if (!parsed.success) return respond(started, 400, { error: "invalid_input" });
   const p = parsed.data;

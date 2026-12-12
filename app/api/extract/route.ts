@@ -1,4 +1,5 @@
 import { extractInvoice, ExtractionError } from "@/lib/ai/extract";
+import { crossSite, readLimited } from "@/lib/http";
 import { isAllowedMime, MAX_UPLOAD_BYTES, type AllowedMime } from "@/lib/limits";
 import { ipFrom, rateLimit } from "@/lib/ratelimit";
 
@@ -23,16 +24,19 @@ function respond(started: number, status: number, body: unknown): Response {
 
 export async function POST(req: Request) {
   const started = Date.now();
+  if (crossSite(req)) return respond(started, 403, { error: "forbidden" });
 
   if (!rateLimit(ipFrom(req))) return respond(started, 429, { error: "rate_limited" });
 
-  // Cheap early rejection before the body is read (multipart adds a little overhead).
-  const declared = Number(req.headers.get("content-length") ?? 0);
-  if (declared > MAX_UPLOAD_BYTES + 64 * 1024) return respond(started, 413, { error: "too_large" });
+  // The size is checked while reading, not only from the Content-Length header (which a chunked
+  // upload leaves out), so an oversized body is dropped as soon as it passes the limit.
+  const raw = await readLimited(req, MAX_UPLOAD_BYTES + 64 * 1024);
+  if (raw === null) return respond(started, 413, { error: "too_large" });
 
   let file: FormDataEntryValue | null;
   try {
-    file = (await req.formData()).get("file");
+    const form = await new Response(raw as BodyInit, { headers: { "content-type": req.headers.get("content-type") ?? "" } }).formData();
+    file = form.get("file");
   } catch {
     return respond(started, 400, { error: "not_supported" });
   }

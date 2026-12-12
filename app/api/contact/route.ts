@@ -1,6 +1,7 @@
+import { crossSite, readJson } from "@/lib/http";
 import nodemailer from "nodemailer";
 import { handleContact, type ContactMessage, type Mail } from "@/lib/contact";
-import { ipFrom, rateLimit } from "@/lib/ratelimit";
+import { ipFrom, rateLimit, rateLimitWindow } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -36,8 +37,16 @@ const transport =
     ? nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD } })
     : null;
 
+const HOUR_MS = 60 * 60 * 1000;
+
+/** The automatic reply goes to an address the visitor typed, so it is capped per address and overall. */
+function mayAcknowledge(to: string): boolean {
+  return rateLimitWindow(`ack:${to.toLowerCase()}`, 2, HOUR_MS) && rateLimitWindow("ack:all", 100, HOUR_MS);
+}
+
 async function send(mail: Mail): Promise<boolean> {
   if (!transport || !GMAIL_USER) return false;
+  if (mail.to !== CONTACT_TO && !mayAcknowledge(mail.to)) return false;
   try {
     await transport.sendMail({ from: { name: "FortyFive", address: GMAIL_USER }, ...mail });
     return true;
@@ -54,14 +63,11 @@ function respond(started: number, status: number, body: unknown, extra = ""): Re
 
 export async function POST(req: Request) {
   const started = Date.now();
+  if (crossSite(req)) return respond(started, 403, { error: "forbidden" });
   if (!rateLimit(`contact:${ipFrom(req)}`)) return respond(started, 429, { error: "rate_limited" });
-  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return respond(started, 413, { error: "too_large" });
-  let json: unknown;
-  try {
-    json = await req.json();
-  } catch {
-    return respond(started, 400, { error: "invalid_input" });
-  }
+  const body = await readJson(req, MAX_BODY_BYTES);
+  if (!body.ok) return respond(started, body.status, { error: body.error });
+  const json = body.value;
   const r = await handleContact(json, { save, send: transport ? send : null, ownerEmail: CONTACT_TO, now: () => new Date() });
   return respond(started, r.status, r.body, ` saved=${r.saved} notified=${r.notified} acknowledged=${r.acknowledged}`);
 }
